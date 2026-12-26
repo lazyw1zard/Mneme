@@ -11,6 +11,8 @@ The [bounded explicit-link collector](docs/experiments/explicit-link-collector/R
 
 The first-description opportunity contract is recorded in [the head/description draft](docs/drafts/branch-head-and-brightness.md). Automatic-build accumulation/threshold, production paging, branch events/projection and host integration remain later work, not silently completed by this collector.
 
+Next unresolved decision: [proposed bounded build-due condition](docs/plans/2026-12-26-branch-build-due.md). One new distinct retained ground / one bounded pass per successful batch is proposed, not selected. No automatic condition or live integration has been implemented.
+
 ## Two levels of work — orientation, not a new code split
 
 Keep Mneme development legible through two levels:
