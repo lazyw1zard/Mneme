@@ -5,6 +5,12 @@ extension. The earlier slice-by-slice roadmap is preserved byte-for-byte in
 [the historical roadmap](docs/history/initial-next-steps.md). Read that file as
 history, not as the current completion list or a list of available commands.
 
+## Current isolated collector slice — 2026-12-26
+
+The [bounded explicit-link collector](docs/experiments/explicit-link-collector/README.md) is now executable in this worktree: local candidate / unfinished / exhausted-insufficient outcomes, snapshot-bound JSON continuation, retained grounds and deterministic duplicate-free replay. [Actual verification](docs/experiments/explicit-link-collector/RESULTS.md): 39 focused cases, full suite619passed/1existing skip, real multi-process CLI resume. This is not production branch creation, a registry, deployed head/description or automatic lifecycle. It does not change the live host or supersede the unchanged original association-candidate probe.
+
+The first-description opportunity contract is recorded in [the head/description draft](docs/drafts/branch-head-and-brightness.md). Automatic-build accumulation/threshold, production paging, branch events/projection and host integration remain later work, not silently completed by this collector.
+
 ## Two levels of work — orientation, not a new code split
 
 Keep Mneme development legible through two levels:
