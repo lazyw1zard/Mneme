@@ -5,7 +5,11 @@ extension. The earlier slice-by-slice roadmap is preserved byte-for-byte in
 [the historical roadmap](docs/history/initial-next-steps.md). Read that file as
 history, not as the current completion list or a list of available commands.
 
-## Current isolated native-source slice — 2026-12-27
+## Current isolated addressable-branch MVP — 2026-12-27
+
+[MemoryBranch](docs/experiments/addressable-branch-mvp/README.md) now exercises native sources→durable work→retained grounds/event→verified projection→ack, stable registry/reuse, a persisted authorial description with uncovered growth and bounded head/map/original disclosure. Config creation minimum is `memory_branch.minimum_links`, default10, strict integer1..256; no live config change. [Actual results](docs/experiments/addressable-branch-mvp/RESULTS.md):50new cases; full805PASS/1existing native-host skip under both3.11.15/3.14.9;8real owned SIGKILL cases across4boundaries, cross-version recovery, exact head/grounds, retry0events, late correction1uncovered relation/0new members. This is the useful offline stopping version, **not** a personal pilot or live host/MCP/worker activation. Next is one separately selected meaningful personal/conversation scope, not automatic whole-dialogue intake or extra auxiliary machinery.
+
+## Prior isolated native-source slice — 2026-12-27
 
 [Native relation intake](docs/experiments/native-relation-intake/README.md) now reads actual standalone connection writes and inline review relations into the same durable graph/queue. Independent origin-bound byte ranges retain canonical evidence without a second corpus; no traversal/whole-loader/repair on intake or reads. [Results](docs/experiments/native-relation-intake/RESULTS.md):35new cases, full755PASS/1existing native-host skip; native writers and actual owned SIGKILL at3boundaries, cross-version recovery3.11↔3.14, exact same-source baseline bytes and6pre-change format1 stores replayed unchanged. Scopes are explicit; no automatic host servicing, live activation, registry/head/coverage implementation or personal-corpus pilot.
 
@@ -129,7 +133,7 @@ head остаётся источником знания о произошедш�
 Связи/исправления между прежними мнионами могут не вызвать сигнал, но сохраняются
 в приращении; инициативный пересмотр доступен. Развитие: Agentboard **261115-7f4c**
 (backlog, не блокер v1), без обязательного семантического отчёта о пользе.
-Уточнение 27 декабря: гибрид запуска уже выбран и изолированно проверен — сигнал сразу, coalescing ожидающего и bounded проход без ожидания наполнения; минимум10 не порог запуска. Native wiring, точный конфиг-ключ и production-запуск ещё не реализованы.
+Уточнение 27 декабря: гибрид запуска уже выбран и изолированно проверен — сигнал сразу, coalescing ожидающего и bounded проход без ожидания наполнения; минимум10 не порог запуска. Изолированный registry/head и конфиг-ключ memory_branch.minimum_links теперь проверены в MVP выше; automatic host wiring и production-запуск ещё не реализованы.
 Это план продолжения offline-пробы,
 не готовая реализация или разрешение менять live ingress; результаты v1 остаются
 историческими результатами своего алгоритма.

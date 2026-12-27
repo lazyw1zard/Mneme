@@ -164,6 +164,10 @@ v2, не перезапись `RESULTS.md` первой пробы.
 не означают готовый branch registry, durable projection/head или включённый lifecycle.
 Исторически мера/порог оставались открытыми; принятый 27 декабря гибрид уточнён ниже.
 
+## Пригодный isolated MemoryBranch MVP — 2026-12-27
+
+[Рабочий branch/head](../experiments/addressable-branch-mvp/README.md) реализует retained grounds→event→projection→ack, registry/reuse, описание+неучтённое приращение и bounded selected original disclosure. [Проверено](../experiments/addressable-branch-mvp/RESULTS.md):50new cases,805PASS/1existing host skip на3.11/3.14;8реальных SIGKILL на4границах, head/grounds/retry/late correction сохранены. Это выполненный инженерный участок прежнего плана, не full lifecycle или personal/live activation. Следующая проверка — отдельно выбранная значимая личная история; модели/workers/brightness не добавлены. Исторические ограничения предыдущих подсрезов ниже относятся к их тогдашней границе.
+
 ## Исполненный native-source подсрез — 2026-12-27
 
 [Настоящие core writers → bounded intake](../experiments/native-relation-intake/README.md)

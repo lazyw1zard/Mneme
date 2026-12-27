@@ -36,6 +36,11 @@ class ConsolidationNeighborsConfig:
 
 
 @dataclass(frozen=True)
+class MemoryBranchConfig:
+    minimum_links: int = 10
+
+
+@dataclass(frozen=True)
 class StorageConfig:
     state_dir: Path = field(default_factory=lambda: Path("~/.local/state/mneme").expanduser())
 
@@ -46,6 +51,7 @@ class MnemeConfig:
     review_pressure: ReviewPressureConfig = field(default_factory=ReviewPressureConfig)
     storage: StorageConfig = field(default_factory=StorageConfig)
     consolidation_neighbors: ConsolidationNeighborsConfig = field(default_factory=ConsolidationNeighborsConfig)
+    memory_branch: MemoryBranchConfig = field(default_factory=MemoryBranchConfig)
 
 
 def default_config_path() -> Path:
@@ -67,6 +73,12 @@ def load_mneme_config(path: str | Path | None = None) -> MnemeConfig:
     neighbors_raw = data.get("consolidation_neighbors", {})
     if not isinstance(neighbors_raw, dict):
         raise ValueError("consolidation_neighbors must be a table")
+    branch_raw = data.get("memory_branch", {})
+    if type(branch_raw) is not dict or set(branch_raw) - {"minimum_links"}:
+        raise ValueError("memory_branch must contain only minimum_links")
+    branch = MemoryBranchConfig(**branch_raw)
+    if type(branch.minimum_links) is not int or not 1 <= branch.minimum_links <= 256:
+        raise ValueError("memory_branch.minimum_links must be an integer1..256")
     neighbors = ConsolidationNeighborsConfig(**neighbors_raw)
     if type(neighbors.enabled) is not bool:
         raise ValueError("consolidation_neighbors.enabled must be boolean")
@@ -105,7 +117,7 @@ def load_mneme_config(path: str | Path | None = None) -> MnemeConfig:
     )
     _validate_config(memory_tag=memory_tag, review_pressure=review_pressure)
     return MnemeConfig(memory_tag=memory_tag, review_pressure=review_pressure, storage=storage,
-                       consolidation_neighbors=neighbors)
+                       consolidation_neighbors=neighbors, memory_branch=branch)
 
 
 def _validate_config(*, memory_tag: MemoryTagConfig, review_pressure: ReviewPressureConfig) -> None:
