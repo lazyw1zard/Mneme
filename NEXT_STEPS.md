@@ -5,13 +5,19 @@ extension. The earlier slice-by-slice roadmap is preserved byte-for-byte in
 [the historical roadmap](docs/history/initial-next-steps.md). Read that file as
 history, not as the current completion list or a list of available commands.
 
-## Current isolated collector slice — 2026-12-26
+## Current isolated coalesced-work slice — 2026-12-27
+
+The [incremental projection / coalesced work pump](docs/experiments/coalesced-branch-work/README.md) implements the chosen hybrid in isolation: immediate eligibility, merge waiting signals, bounded explicit steps, pinned snapshot/cursor, late-arrival retention and exact retryable candidate delivery. [Actual results](docs/experiments/coalesced-branch-work/RESULTS.md):61new cases; full680passed/1existing native-host skip; real files under Python3.11/3.14, identical candidate bytes. A neutral same-run index-component profile removes per-change full reindexing; it is not live read latency.
+
+This is not a running host worker or production durable queue. Scopes are caller-known exact routes; canonical relation writes, native event delivery, restart recovery, branch registry/event/projection and head/description remain separate integration work. The accepted condition does not authorize live deployment or additional models.
+
+## Prior isolated collector slice — 2026-12-26
 
 The [bounded explicit-link collector](docs/experiments/explicit-link-collector/README.md) is now executable in this worktree: local candidate / unfinished / exhausted-insufficient outcomes, snapshot-bound JSON continuation, retained grounds and deterministic duplicate-free replay. [Actual verification](docs/experiments/explicit-link-collector/RESULTS.md): 39 focused cases, full suite619passed/1existing skip, real multi-process CLI resume. This is not production branch creation, a registry, deployed head/description or automatic lifecycle. It does not change the live host or supersede the unchanged original association-candidate probe.
 
 The first-description opportunity contract is recorded in [the head/description draft](docs/drafts/branch-head-and-brightness.md). Automatic-build accumulation/threshold, production paging, branch events/projection and host integration remain later work, not silently completed by this collector.
 
-Next unresolved decision: [proposed bounded build-due condition](docs/plans/2026-12-26-branch-build-due.md). One new distinct retained ground / one bounded pass per successful batch is proposed, not selected. No automatic condition or live integration has been implemented.
+The [build-due discussion](docs/plans/2026-12-26-branch-build-due.md) now records the accepted hybrid refinement and preserves the earlier numeric-threshold proposal as history. Its in-process mechanism is exercised above; native automatic integration is not deployed.
 
 ## Two levels of work — orientation, not a new code split
 
