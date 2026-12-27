@@ -162,7 +162,17 @@ v2, не перезапись `RESULTS.md` первой пробы.
 [Чистый bounded/resumable сборщик](../experiments/explicit-link-collector/README.md)
 реализован и проверен отдельно; [результаты](../experiments/explicit-link-collector/RESULTS.md)
 не означают готовый branch registry, durable projection/head или включённый lifecycle.
-Мера накопления и автоматический порог ниже остаются открытыми.
+Исторически мера/порог оставались открытыми; принятый 27 декабря гибрид уточнён ниже.
+
+## Исполненный recovery-подсрез — 2026-12-27
+
+[Изолированный technical recovery](../experiments/durable-branch-work/README.md)
+сохраняет принятие source-tail, pending cursor/snapshot и prepared packet/key через
+настоящий обрыв процесса. [Результаты](../experiments/durable-branch-work/RESULTS.md):
+40new cases, full720PASS/1existing native-host skip; три SIGKILL-границы под3.11/3.14,
+точные candidate bytes и retry без дубликата. Нет модели/службы/live integration.
+Это не реализация описанного ниже branch-event/head/authorial-coverage контракта:
+квитанции здесь технические, registry/reuse и semantic persistence отдельно.
 
 ## Следующий кодовый слайс: автоматическое условие сборки
 

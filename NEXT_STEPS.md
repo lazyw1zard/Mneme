@@ -5,11 +5,15 @@ extension. The earlier slice-by-slice roadmap is preserved byte-for-byte in
 [the historical roadmap](docs/history/initial-next-steps.md). Read that file as
 history, not as the current completion list or a list of available commands.
 
-## Current isolated coalesced-work slice — 2026-12-27
+## Current isolated restart-recovery slice — 2026-12-27
+
+[Durable local work](docs/experiments/durable-branch-work/README.md) now preserves source-tail intake, pending snapshot/cursor and the exact prepared output across process restart. Source is read-only; append-only technical receipts retain bounded deltas instead of copying the graph/queue on each change. Cold replay is explicit and bounded; reads do not rebuild. [Actual results](docs/experiments/durable-branch-work/RESULTS.md):40new cases, full720passed/1existing native-host skip; actual owned-process SIGKILL at three boundaries under Python3.11/3.14, exact candidate bytes and no duplicate accepted output. This is isolated technical recovery, not a native commit watcher, branch registry, durable semantic head or live deployment.
+
+## Prior isolated coalesced-work slice — 2026-12-27
 
 The [incremental projection / coalesced work pump](docs/experiments/coalesced-branch-work/README.md) implements the chosen hybrid in isolation: immediate eligibility, merge waiting signals, bounded explicit steps, pinned snapshot/cursor, late-arrival retention and exact retryable candidate delivery. [Actual results](docs/experiments/coalesced-branch-work/RESULTS.md):61new cases; full680passed/1existing native-host skip; real files under Python3.11/3.14, identical candidate bytes. A neutral same-run index-component profile removes per-change full reindexing; it is not live read latency.
 
-This is not a running host worker or production durable queue. Scopes are caller-known exact routes; canonical relation writes, native event delivery, restart recovery, branch registry/event/projection and head/description remain separate integration work. The accepted condition does not authorize live deployment or additional models.
+This is not a running host worker or production durable queue. Scopes are caller-known exact routes. Isolated technical restart recovery is exercised in the newer slice above; canonical relation writes, native event delivery, branch registry/event/projection and head/description remain separate integration work. The accepted condition does not authorize live deployment or additional models.
 
 ## Prior isolated collector slice — 2026-12-26
 
@@ -121,7 +125,7 @@ head остаётся источником знания о произошедш�
 Связи/исправления между прежними мнионами могут не вызвать сигнал, но сохраняются
 в приращении; инициативный пересмотр доступен. Развитие: Agentboard **261115-7f4c**
 (backlog, не блокер v1), без обязательного семантического отчёта о пользе.
-Порог запуска прохода сборщика, точный конфиг-ключ и production-запуск ещё не выбраны.
+Уточнение 27 декабря: гибрид запуска уже выбран и изолированно проверен — сигнал сразу, coalescing ожидающего и bounded проход без ожидания наполнения; минимум10 не порог запуска. Native wiring, точный конфиг-ключ и production-запуск ещё не реализованы.
 Это план продолжения offline-пробы,
 не готовая реализация или разрешение менять live ingress; результаты v1 остаются
 историческими результатами своего алгоритма.
