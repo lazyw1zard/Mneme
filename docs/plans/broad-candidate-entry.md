@@ -164,6 +164,15 @@ v2, не перезапись `RESULTS.md` первой пробы.
 не означают готовый branch registry, durable projection/head или включённый lifecycle.
 Исторически мера/порог оставались открытыми; принятый 27 декабря гибрид уточнён ниже.
 
+## Исполненный native-source подсрез — 2026-12-27
+
+[Настоящие core writers → bounded intake](../experiments/native-relation-intake/README.md)
+проверены в isolated store: standalone и inline review relations входят в общую
+надёжную очередь без дублирующего корпуса и hot-path сборки.35new cases/full755PASS
+и1existing native-host skip; реальные process-crash и cross-version recovery.
+Это не live post-write scheduler, не автоматический выбор ветки/registry и не
+semantic head. [Фактические результаты](../experiments/native-relation-intake/RESULTS.md).
+
 ## Исполненный recovery-подсрез — 2026-12-27
 
 [Изолированный technical recovery](../experiments/durable-branch-work/README.md)

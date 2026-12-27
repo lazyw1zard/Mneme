@@ -11,7 +11,6 @@ from collections import deque
 from contextlib import contextmanager
 from copy import copy, deepcopy
 import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -22,6 +21,7 @@ import uuid
 
 from .branch_collection import MAX_LOCAL_LINKS, MAX_SLICE_WORK, _digest, _link, _positive, _restore, _route, _seal, write_checkpoint
 from .branch_work import CoalescingCollector, IncrementalLinkIndex, _Snapshot, _unique_object
+from .branch_sources import RetainedSources, SourceChanged, source_metadata
 
 META_BYTES = 32768
 RECORD_BYTES = 4 * 1024 * 1024
@@ -31,10 +31,6 @@ ZERO = '0' * 64
 
 
 class RecoveryRequired(ValueError):
-    pass
-
-
-class SourceChanged(ValueError):
     pass
 
 
@@ -125,14 +121,16 @@ class DurableBranchWork:
     _protected: tuple[Path, ...]
     _root_identity: tuple[int, int]
     _busy: bool
-    _observed: tuple[int, int] | None
+    _sources: RetainedSources
 
     @classmethod
     def create(cls, root, *, source_path, scopes, minimum_links=10, identity=None,
-               max_pending_links=16384, protected_paths=()):
+               max_pending_links=16384, protected_paths=(), review_path=None):
         root, source = Path(root), Path(source_path)
-        _separate(root, source, protected_paths)
-        info = _regular(source)
+        protected_paths = tuple(protected_paths)
+        extra = (Path(review_path),) if review_path is not None else ()
+        _separate(root, source, (*protected_paths, *extra))
+        metadata = source_metadata(source, review_path)
         if _present(root):
             raise FileExistsError('Refuse to replace an existing namespace')
         if type(scopes) not in (list, tuple) or not 1 <= len(scopes) <= 64:
@@ -145,11 +143,13 @@ class DurableBranchWork:
         identity = identity if identity is not None else uuid.uuid4().hex
         if not isinstance(identity, str) or not re.fullmatch(r'[0-9a-f]{32}', identity):
             raise ValueError('Invalid explicit fixture/store identity')
-        manifest = _seal({'format': 1, 'kind': 'mneme-local-work', 'identity': identity,
-                          'source': {'path': str(source.resolve()), 'device': info.st_dev,
-                                     'inode': info.st_ino, 'initial_size': info.st_size},
-                          'scopes': scopes, 'minimum_links': minimum_links,
-                          'max_pending_links': max_pending_links})
+        manifest_core = {'format': 2 if review_path is not None else 1,
+                         'kind': 'mneme-local-work', 'identity': identity,
+                         'source': metadata['connections'], 'scopes': scopes,
+                         'minimum_links': minimum_links, 'max_pending_links': max_pending_links}
+        if review_path is not None:
+            manifest_core['review_source'] = metadata['reviews']
+        manifest = _seal(manifest_core)
         root.mkdir(mode=0o700)
         (root/'records').mkdir(mode=0o700)
         fd = os.open(root/'writer.lock', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -158,22 +158,26 @@ class DurableBranchWork:
         write_checkpoint(root/'head.json', _seal({'format': 1, 'identity': identity,
                                                  'seq': 0, 'digest': ZERO}))
         _sync(root)
-        return cls.open(root, source_path=source, scopes=scopes, protected_paths=protected_paths)
+        return cls.open(root, source_path=source, scopes=scopes, protected_paths=protected_paths,
+                        review_path=review_path)
 
     @classmethod
-    def open(cls, root, *, source_path, scopes, protected_paths=()):
+    def open(cls, root, *, source_path, scopes, protected_paths=(), review_path=None):
         self = cls.__new__(cls)
         self.root, self.source = Path(root), Path(source_path)
-        self._protected = tuple(Path(p) for p in protected_paths)
+        self._protected = (*tuple(Path(p) for p in protected_paths),
+                           *((Path(review_path),) if review_path is not None else ()))
         _separate(self.root, self.source, self._protected)
         if self.root.is_symlink() or not self.root.is_dir():
             raise ValueError('Use an existing owned work directory')
         info = self.root.stat()
         self._root_identity = (info.st_dev, info.st_ino)
         self._manifest = _json(_read(self.root/'manifest.json', META_BYTES))
-        config = _unseal(self._manifest, {'format','kind','identity','source','scopes',
-                                         'minimum_links','max_pending_links'})
-        if type(config['format']) is not int or config['format'] != 1 or config['kind'] != 'mneme-local-work':
+        fields = {'format','kind','identity','source','scopes','minimum_links','max_pending_links'}
+        if review_path is not None: fields.add('review_source')
+        config = _unseal(self._manifest, fields)
+        if (type(config['format']) is not int or config['format'] != (2 if review_path is not None else 1)
+            or config['kind'] != 'mneme-local-work'):
             raise ValueError('Unknown work format')
         if not isinstance(config['identity'], str) or not re.fullmatch(r'[0-9a-f]{32}', config['identity']):
             raise ValueError('Invalid work identity')
@@ -182,17 +186,12 @@ class DurableBranchWork:
             raise ValueError('Known scope routing does not match owned context')
         for route in scopes:
             _route(route)
-        source_config = config['source']
-        if (type(source_config) is not dict or set(source_config) != {'path','device','inode','initial_size'} or
-            source_config['path'] != str(self.source.resolve())):
-            raise ValueError('Explicit source does not match owned context')
-        for key in ('device','inode','initial_size'):
-            _integer(source_config[key])
+        self._sources = RetainedSources(self.source, config['source'], review_path=review_path,
+                                        review_source=config.get('review_source'))
         _positive(config['minimum_links'], MAX_LOCAL_LINKS, 'minimum_links')
         _positive(config['max_pending_links'], 1048576, 'max_pending_links')
         self.config = config
         self._busy = False
-        self._observed = None
         self._reset()
         self._guard()
         return self
@@ -203,25 +202,11 @@ class DurableBranchWork:
             max_pending_links=self.config['max_pending_links'])
         self._work.index.apply_batch(self.config['scopes'], [])
         self._applied, self._applied_hash = 0, ZERO
-        self._offset, self._last_span, self._poison = 0, None, False
-        self._verified_source_stamp = None
+        self._sources.reset()
+        self._poison = False
 
     def _path(self, sequence):
         return self.root/'records'/f'{sequence:020d}.json'
-
-    def _source_stat(self):
-        info = _regular(self.source)
-        expected = self.config['source']
-        if ((info.st_dev, info.st_ino) != (expected['device'], expected['inode']) or
-            info.st_size < max(self._offset, expected['initial_size'])):
-            raise SourceChanged('Retained source was replaced or truncated')
-        stamp = (info.st_size, info.st_mtime_ns)
-        if self._observed is not None:
-            old_size, old_time = self._observed
-            if info.st_size < old_size or (info.st_size == old_size and info.st_mtime_ns != old_time):
-                raise SourceChanged('Unsupported in-place source change')
-        self._observed = stamp
-        return info
 
     def _head(self):
         value = _unseal(_json(_read(self.root/'head.json', META_BYTES)),
@@ -244,7 +229,7 @@ class DurableBranchWork:
         if (self.root/'records').is_symlink() or not (self.root/'records').is_dir():
             raise ValueError('Invalid owned records directory')
         _regular(self.root/'writer.lock', META_BYTES)
-        self._source_stat()
+        self._sources.guard()
         self._head()
 
     @contextmanager
@@ -260,10 +245,7 @@ class DurableBranchWork:
                 raise StoreBusy('Work writer is busy') from exc
             self._busy = True
             self._guard()
-            if self._last_span is not None and self._verified_source_stamp != self._observed:
-                span = self._last_span
-                self._source_bytes(span['start'], span['end'], span['digest'])
-                self._verified_source_stamp = self._observed
+            self._sources.witnesses()
             yield
         finally:
             self._busy = False
@@ -274,8 +256,10 @@ class DurableBranchWork:
         head = self._head()
         ready = (not self._poison and head['seq'] == self._applied and
                  head['digest'] == self._applied_hash and not _present(self._path(self._applied+1)))
-        return {'ready': ready, 'applied_records': self._applied, 'source_offset': self._offset,
-                'source_bytes_pending': self._source_stat().st_size > self._offset,
+        return {'ready': ready, 'applied_records': self._applied,
+                'source_offset': self._sources.offsets['connections'],
+                'source_bytes_pending': self._sources.pending(),
+                **({'source_offsets': dict(self._sources.offsets)} if self._sources.native else {}),
                 **self._work.status()}
 
     def snapshot(self):
@@ -309,44 +293,8 @@ class DurableBranchWork:
             if os.path.exists(temporary):
                 os.unlink(temporary)
 
-    def _open_source(self):
-        fd = os.open(self.source, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, 'O_NONBLOCK', 0))
-        try:
-            info = os.fstat(fd)
-            expected = self.config['source']
-            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or
-                (info.st_dev, info.st_ino) != (expected['device'], expected['inode'])):
-                raise SourceChanged('Opened source identity does not match retained input')
-            return fd
-        except BaseException:
-            os.close(fd)
-            raise
-
-    def _source_bytes(self, start, end, digest):
-        if self._source_stat().st_size < end:
-            raise SourceChanged('Retained range is unavailable')
-        fd = self._open_source()
-        try:
-            with os.fdopen(fd, 'rb', closefd=False) as stream:
-                stream.seek(start)
-                raw = stream.read(end-start)
-        finally:
-            os.close(fd)
-        if not raw.endswith(b'\n') or hashlib.sha256(raw).hexdigest() != digest:
-            raise SourceChanged('Retained range content changed')
-        return raw
-
     def _source_slice(self, payload):
-        if type(payload) is not dict or set(payload) != {'start','end','digest'}:
-            raise ValueError('Invalid retained range reference')
-        start, end = _integer(payload['start']), _integer(payload['end'])
-        if start != self._offset or not 0 < end-start <= SOURCE_BYTES:
-            raise ValueError('Invalid contiguous retained range')
-        raw = self._source_bytes(start, end, payload['digest'])
-        lines = raw.split(b'\n')[:-1]  # Physical LF only; authored Unicode stays intact.
-        if not 1 <= len(lines) <= MAX_SLICE_WORK or any(len(x)>LINE_BYTES for x in lines):
-            raise ValueError('Invalid retained range bounds')
-        records = [_link(_json(line)) for line in lines]
+        records = self._sources.records(payload)
         nodes = [node for record in records for node in
                  (record.source_review_id, record.target_review_id)]
         plan = self._work.index._prepare(nodes, records)
@@ -455,8 +403,7 @@ class DurableBranchWork:
         if kind == 'ingest':
             nodes, records = plan
             self._work.accept(self.config['scopes'], item_routes=nodes, connections=records)
-            self._offset, self._last_span = payload['end'], payload
-            self._verified_source_stamp = self._observed
+            self._sources.apply(payload)
         elif kind == 'progress':
             scope = self._work._queue.popleft()
             job = self._work._jobs[scope]
@@ -535,40 +482,17 @@ class DurableBranchWork:
                 events, used = events+1, used+size+extra
             return {'events': events, 'bytes': used, **self.status()}
 
-    def reconcile(self, *, max_rows=64, max_bytes=SOURCE_BYTES):
+    def reconcile(self, *, max_rows=64, max_bytes=SOURCE_BYTES, origin=None):
         _positive(max_rows, MAX_SLICE_WORK, 'max_rows')
         _positive(max_bytes, SOURCE_BYTES, 'max_bytes')
         with self._writer():
             self._ready()
-            fd = self._open_source()
-            lines = []
-            try:
-                with os.fdopen(fd, 'rb', closefd=False) as stream:
-                    stream.seek(self._offset)
-                    used = 0
-                    for _ in range(max_rows):
-                        remaining = max_bytes-used
-                        if remaining <= 0:
-                            break
-                        line = stream.readline(min(LINE_BYTES, remaining)+1)
-                        if not line:
-                            break
-                        if len(line) > LINE_BYTES:
-                            raise ValueError('Retained source row exceeds its explicit bound')
-                        if len(line) > remaining or not line.endswith(b'\n'):
-                            break
-                        _link(_json(line))
-                        lines.append(line)
-                        used += len(line)
-            finally:
-                os.close(fd)
-            if not lines:
-                return {'ingested_rows': 0, **self.status()}
-            raw = b''.join(lines)
-            span = {'start': self._offset, 'end': self._offset+len(raw),
-                    'digest': hashlib.sha256(raw).hexdigest()}
-            self._publish('ingest', span)
-            return {'ingested_rows': len(lines), **self.status()}
+            span, rows, links = self._sources.tail(origin, max_rows, max_bytes)
+            if span is not None:
+                self._publish('ingest', span)
+            return {'ingested_rows': rows,
+                    **({'ingested_connections': links} if self._sources.native else {}),
+                    **self.status()}
 
     def step(self, sink, *, budget=32):
         _positive(budget, MAX_SLICE_WORK, 'budget')

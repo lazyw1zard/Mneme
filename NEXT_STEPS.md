@@ -5,7 +5,11 @@ extension. The earlier slice-by-slice roadmap is preserved byte-for-byte in
 [the historical roadmap](docs/history/initial-next-steps.md). Read that file as
 history, not as the current completion list or a list of available commands.
 
-## Current isolated restart-recovery slice — 2026-12-27
+## Current isolated native-source slice — 2026-12-27
+
+[Native relation intake](docs/experiments/native-relation-intake/README.md) now reads actual standalone connection writes and inline review relations into the same durable graph/queue. Independent origin-bound byte ranges retain canonical evidence without a second corpus; no traversal/whole-loader/repair on intake or reads. [Results](docs/experiments/native-relation-intake/RESULTS.md):35new cases, full755PASS/1existing native-host skip; native writers and actual owned SIGKILL at3boundaries, cross-version recovery3.11↔3.14, exact same-source baseline bytes and6pre-change format1 stores replayed unchanged. Scopes are explicit; no automatic host servicing, live activation, registry/head/coverage implementation or personal-corpus pilot.
+
+## Prior isolated restart-recovery slice — 2026-12-27
 
 [Durable local work](docs/experiments/durable-branch-work/README.md) now preserves source-tail intake, pending snapshot/cursor and the exact prepared output across process restart. Source is read-only; append-only technical receipts retain bounded deltas instead of copying the graph/queue on each change. Cold replay is explicit and bounded; reads do not rebuild. [Actual results](docs/experiments/durable-branch-work/RESULTS.md):40new cases, full720passed/1existing native-host skip; actual owned-process SIGKILL at three boundaries under Python3.11/3.14, exact candidate bytes and no duplicate accepted output. This is isolated technical recovery, not a native commit watcher, branch registry, durable semantic head or live deployment.
 
